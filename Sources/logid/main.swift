@@ -1,5 +1,11 @@
 import Foundation
 
+if CommandLine.arguments.dropFirst().first == "--help" {
+    print("Usage: logid")
+    print("Remap Logitech mouse side buttons to switch macOS Desktops.")
+    exit(0)
+}
+
 // Unbuffered stdout so launchd's log file stays current.
 setbuf(stdout, nil)
 

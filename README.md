@@ -29,13 +29,52 @@ unavailable, it falls back to a plain Ctrl+←/→ keystroke.
 
 ## Requirements
 
-- macOS 11+ and a Swift toolchain (Xcode, or the Command Line Tools: `xcode-select --install`).
+- macOS 11+ and a Swift 5.9+ toolchain (Xcode 15+, or equivalent Command Line Tools).
 - The **Accessibility** permission — the event tap modifies events, so macOS requires it.
 - More than one Desktop, so there's somewhere to switch to (Mission Control → `+`). The
   "Move left/right a space" shortcut does **not** need to be enabled manually — logid toggles
   it on for the instant it fires the keystroke.
 
 ## Install
+
+### Homebrew
+
+If you previously installed the manual LaunchAgent, run `scripts/uninstall.sh` from
+your LogID checkout first so only the Homebrew service handles mouse events.
+
+```sh
+brew install v3rm0n/tap/logid
+brew services start logid
+```
+
+Run this as your logged-in user so the service starts in your desktop session at login.
+
+To install LogID and manage the service with `brew bundle`, add this to your Brewfile:
+
+```ruby
+tap "v3rm0n/tap"
+brew "v3rm0n/tap/logid", trusted: true, restart_service: :changed
+```
+
+On each Mac, grant the Homebrew binary Accessibility access in **System Settings →
+Privacy & Security → Accessibility**. If it is missing from the list, use **+** and
+press `⌘⇧G` to navigate to the path printed by:
+
+```sh
+printf '%s/bin/logid\n' "$(brew --prefix logid)"
+```
+
+LogID retries automatically after you grant access. macOS may ask you to grant it
+again after an upgrade replaces the binary.
+
+```sh
+brew services info logid
+tail -f "$(brew --prefix)/var/log/logid.log"
+brew services stop logid
+brew uninstall logid
+```
+
+### Manual install
 
 ```sh
 scripts/install.sh
@@ -53,7 +92,7 @@ itself within a few seconds; you can also force it:
 launchctl kickstart -k gui/$(id -u)/com.maido.logid
 ```
 
-## Start on login
+## Start the manual install on login
 
 Automatic. The installed LaunchAgent has `RunAtLoad` set, and anything in
 `~/Library/LaunchAgents` is loaded by `launchd` at every login, so logid is running before you
@@ -69,6 +108,8 @@ launchctl bootout gui/$(id -u)/com.maido.logid    # stops it now; returns at nex
 To stop it returning at login too, remove the plist (or just run `scripts/uninstall.sh`).
 
 ## Persist the Accessibility grant across rebuilds
+
+These signing instructions apply to the manual install.
 
 By default each rebuild produces an unsigned binary with a new code hash, so macOS treats it as
 a new app and makes you re-grant Accessibility. To stop that, sign every build with a **stable
@@ -93,7 +134,7 @@ time to the now-signed binary; after that, every future rebuild keeps the grant.
   *verify* a signature, not to *sign* with it, and signing is all we need for a stable identity.
 - Use a different cert name by setting `LOGID_CERT=my-name` before running the script.
 
-## Logs
+## Manual install logs
 
 ```sh
 tail -f ~/Library/Logs/logid.log
@@ -112,11 +153,13 @@ up signing — see [Persist the Accessibility grant across rebuilds](#persist-th
 
 **Check it's alive:**
 
+Use `brew services info logid` for Homebrew or check the manual LaunchAgent:
+
 ```sh
 launchctl print gui/$(id -u)/com.maido.logid | grep "state ="
 ```
 
-## Uninstall
+## Uninstall the manual install
 
 ```sh
 scripts/uninstall.sh
@@ -143,7 +186,7 @@ scripts/
 ## Notes
 
 - The remap is **global** — mouse back/forward no longer navigate in browsers / Finder.
-- The install path is stable (`~/.local/bin/logid`); combined with signing, the Accessibility
+- The manual install path is stable (`~/.local/bin/logid`); combined with signing, the Accessibility
   grant is durable across rebuilds.
 
 ## Credits
